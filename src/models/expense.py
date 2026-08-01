@@ -28,6 +28,6 @@ class Expense(BaseModel):
 
 
 class TotalResponse(BaseModel):
-    total: float
+    amount: float
     count: int
     category: str = "all"

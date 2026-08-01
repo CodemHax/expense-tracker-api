@@ -142,7 +142,7 @@ Calculates the sum and count of expenses. If no category filter is provided, `"c
 
 ```json
 {
-  "total": 57.50,
+  "amount": 57.50,
   "count": 2,
   "category": "all"
 }
@@ -152,7 +152,7 @@ Calculates the sum and count of expenses. If no category filter is provided, `"c
 
 ```json
 {
-  "total": 12.50,
+  "amount": 12.50,
   "count": 1,
   "category": "food"
 }

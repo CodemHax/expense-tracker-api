@@ -28,4 +28,4 @@ class ExpenseService:
         expenses = await self.get_all_expenses(category)
         total = round(sum(e["amount"] for e in expenses), 2)
         cat_str = str(category).split(".")[-1].lower() if category else "all"
-        return TotalResponse(total=total, count=len(expenses), category=cat_str)
+        return TotalResponse(amount=total, count=len(expenses), category=cat_str)

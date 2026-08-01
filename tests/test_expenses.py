@@ -150,7 +150,7 @@ class TestGetTotal:
         response = client.get("/expenses/total")
         assert response.status_code == 200
         data = response.json()
-        assert data["total"] == 0
+        assert data["amount"] == 0
         assert data["count"] == 0
         assert data["category"] == "all"
 
@@ -161,7 +161,7 @@ class TestGetTotal:
         response = client.get("/expenses/total")
         assert response.status_code == 200
         data = response.json()
-        assert data["total"] == 66.25
+        assert data["amount"] == 66.25
         assert data["count"] == 3
         assert data["category"] == "all"
 
@@ -172,7 +172,7 @@ class TestGetTotal:
         response = client.get("/expenses/total", params={"category": "food"})
         assert response.status_code == 200
         data = response.json()
-        assert data["total"] == 57.50
+        assert data["amount"] == 57.50
         assert data["count"] == 2
         assert data["category"] == "food"
 
@@ -181,7 +181,7 @@ class TestGetTotal:
         response = client.get("/expenses/total", params={"category": "entertainment"})
         assert response.status_code == 200
         data = response.json()
-        assert data["total"] == 0
+        assert data["amount"] == 0
         assert data["count"] == 0
         assert data["category"] == "entertainment"
 
