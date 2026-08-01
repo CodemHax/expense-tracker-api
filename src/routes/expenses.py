@@ -33,7 +33,7 @@ async def get_total(
     return JSONResponse(status_code=status.HTTP_200_OK, content=total_response.model_dump(mode="json"))
 
 
-@router.get("/{expense_id}", response_model=Expense)
+@router.get("/get/{expense_id}", response_model=Expense)
 async def get_expense(expense_id: int, service: ExpenseService = Depends(get_service)):
     expense = await service.get_expense_by_id(expense_id)
     if expense is None:
@@ -41,7 +41,7 @@ async def get_expense(expense_id: int, service: ExpenseService = Depends(get_ser
     return JSONResponse(status_code=status.HTTP_200_OK, content=expense)
 
 
-@router.delete("/{expense_id}")
+@router.delete("/delete/{expense_id}")
 async def delete_expense(expense_id: int, service: ExpenseService = Depends(get_service)):
     deleted = await service.delete_expense(expense_id)
     if not deleted:

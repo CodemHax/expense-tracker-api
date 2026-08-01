@@ -189,38 +189,38 @@ class TestGetTotal:
 class TestGetExpense:
     def test_get_existing_expense(self, client):
         client.post("/expenses/add", json=VALID_EXPENSE)
-        response = client.get("/expenses/1")
+        response = client.get("/expenses/get/1")
         assert response.status_code == 200
         data = response.json()
         assert data["id"] == 1
         assert data["title"] == "Lunch at cafe"
 
     def test_get_nonexistent_expense(self, client):
-        response = client.get("/expenses/999")
+        response = client.get("/expenses/get/999")
         assert response.status_code == 404
 
 
 class TestDeleteExpense:
     def test_delete_existing_expense(self, client):
         client.post("/expenses/add", json=VALID_EXPENSE)
-        response = client.delete("/expenses/1")
+        response = client.delete("/expenses/delete/1")
         assert response.status_code == 204
 
     def test_delete_removes_expense(self, client):
         client.post("/expenses/add", json=VALID_EXPENSE)
         client.post("/expenses/add", json=VALID_EXPENSE_2)
-        client.delete("/expenses/1")
+        client.delete("/expenses/delete/1")
         response = client.get("/expenses/view")
         data = response.json()
         assert len(data) == 1
         assert data[0]["id"] == 2
 
     def test_delete_nonexistent_expense(self, client):
-        response = client.delete("/expenses/999")
+        response = client.delete("/expenses/delete/999")
         assert response.status_code == 404
 
     def test_delete_already_deleted_expense(self, client):
         client.post("/expenses/add", json=VALID_EXPENSE)
-        client.delete("/expenses/1")
-        response = client.delete("/expenses/1")
+        client.delete("/expenses/delete/1")
+        response = client.delete("/expenses/delete/1")
         assert response.status_code == 404

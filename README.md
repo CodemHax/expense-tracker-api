@@ -6,11 +6,12 @@ A REST API to manage personal expenses, built with **Python**, **FastAPI**, and 
 
 - **Add** an expense (auto-incrementing integer ID, title, amount, category, optional date defaulting to today)
 - **View** all expenses
-- **Filter** expenses by category
+- **Filter** expenses by category (`food`, `transport`, `utilities`, `entertainment`, `housing`, `other`)
 - **Calculate** total expenses (overall and by category)
 - **Delete** an expense
-- **Category enum validation** — `food`, `transport`, `utilities`, `entertainment`, `housing`, `other`
-- **Interactive API docs** at `/docs` (Swagger UI with dropdown select for categories) and `/redoc` (ReDoc) — bonus feature
+- **Category enum validation** — strictly enforced via Pydantic
+- **Interactive API docs** at `/docs` (Swagger UI with dropdown selection) and `/redoc` (ReDoc)
+- **Root redirect** (`GET /`) to Swagger documentation
 
 ## Tech Stack
 
@@ -18,7 +19,7 @@ A REST API to manage personal expenses, built with **Python**, **FastAPI**, and 
 |-----------|-----------|
 | Language | Python 3.10+ |
 | Framework | FastAPI (fully async) |
-| Validation | Pydantic v2 + `str, Enum` for categories |
+| Validation | Pydantic v2 + Python Enum |
 | Config | `pydantic-settings` + `.env` |
 | Storage | Local JSON file (`aiofiles` + `asyncio.Lock`) |
 | Testing | pytest + httpx |
@@ -57,6 +58,7 @@ python -m uvicorn src.main:app --reload
 
 The server starts at `http://localhost:8000`.
 
+- **Root Redirect**: [http://localhost:8000/](http://localhost:8000/) (redirects to `/docs`)
 - **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
 
@@ -68,13 +70,13 @@ python -m pytest tests/ -v
 
 ## API Endpoints
 
-### Add an Expense
+### 1. Add an Expense
 
-```
-POST /expenses/add   (or POST /expenses)
+```http
+POST /expenses/add
 ```
 
-**Request body:**
+**Request Body:**
 
 ```json
 {
@@ -85,9 +87,9 @@ POST /expenses/add   (or POST /expenses)
 }
 ```
 
-*Note: `date` is optional. If omitted, it automatically defaults to today's date.*
+*Note: `date` is optional. If omitted, it automatically defaults to today's ISO date (e.g. `"2026-08-01"`).*
 
-**Response (201):**
+**Response (`201 Created`):**
 
 ```json
 {
@@ -101,16 +103,16 @@ POST /expenses/add   (or POST /expenses)
 
 ---
 
-### List All Expenses
+### 2. List All Expenses (View & Filter)
 
-```
-GET /expenses/view   (or GET /expenses)
+```http
+GET /expenses/view
 GET /expenses/view?category=food
 ```
 
-Optional `category` query parameter filters results. Returns an empty list if no expenses match.
+Optional `category` query parameter filters expenses by category. Returns an empty list `[]` if no expenses match.
 
-**Response (200):**
+**Response (`200 OK`):**
 
 ```json
 [
@@ -126,25 +128,16 @@ Optional `category` query parameter filters results. Returns an empty list if no
 
 ---
 
-### Get a Single Expense
+### 3. Get Total Expenses
 
-```
-GET /expenses/{id}
-```
-
-**Response (200):** Returns the expense object.  
-**Response (404):** Expense not found.
-
----
-
-### Get Total Expenses
-
-```
+```http
 GET /expenses/total
 GET /expenses/total?category=food
 ```
 
-**Response (200 - Overall Total):**
+Calculates the sum and count of expenses. If no category filter is provided, `"category"` defaults to `"all"`.
+
+**Response (`200 OK` - Overall Total):**
 
 ```json
 {
@@ -154,57 +147,76 @@ GET /expenses/total?category=food
 }
 ```
 
-`category` returns `"all"` when no filter is specified.
+**Response (`200 OK` - Filtered by Category):**
+
+```json
+{
+  "total": 12.50,
+  "count": 1,
+  "category": "food"
+}
+```
 
 ---
 
-### Delete an Expense
+### 4. Get Single Expense by ID
 
-```
-DELETE /expenses/{id}
+```http
+GET /expenses/get/{id}
 ```
 
-**Response (204):** Successfully deleted.  
-**Response (404):** Expense not found.
+**Response (`200 OK`):** Returns the expense object.  
+**Response (`404 Not Found`):** `{"detail": "Expense with id 999 not found"}`
+
+---
+
+### 5. Delete an Expense
+
+```http
+DELETE /expenses/delete/{id}
+```
+
+**Response (`204 No Content`):** Successfully deleted (no response body).  
+**Response (`404 Not Found`):** `{"detail": "Expense with id 999 not found"}`
 
 ---
 
 ## Validation Rules
 
-| Field | Rule |
-|-------|------|
-| `title` | Required, non-empty string |
-| `amount` | Required, float greater than `0` |
-| `category` | Required, one of: `food`, `transport`, `utilities`, `entertainment`, `housing`, `other` |
-| `date` | Optional, ISO format `YYYY-MM-DD` (defaults to today's date) |
+| Field | Type | Validation Rule | Default |
+|-------|------|-----------------|---------|
+| `title` | string | Required, non-empty string | — |
+| `amount` | float | Required, must be greater than `0` | — |
+| `category` | string | Required, must be one of: `food`, `transport`, `utilities`, `entertainment`, `housing`, `other` | — |
+| `date` | string | Optional, ISO format `YYYY-MM-DD` | Today's date |
 
-All validation errors return `422 Unprocessable Entity` with field-level details.
+Invalid requests receive a `422 Unprocessable Entity` error response.
 
 ## Project Structure
 
 ```
 your-repo/
-├── README.md
-├── AI_NOTES.md
-├── requirements.txt
-├── .env.example             # Template configuration file
-├── .env                     # STORAGE_FILE config (default: expenses.json)
+├── README.md                # Documentation & API reference
+├── AI_NOTES.md              # AI usage & contribution documentation
+├── requirements.txt         # Python dependencies
+├── .env.example             # Template environment configuration file
+├── .env                     # Local environment settings (STORAGE_FILE)
 ├── .gitignore               # Excludes pycache, env, test caches, local JSON
 ├── src/
 │   ├── __init__.py
-│   ├── main.py              # App init, app.state wiring, router mount
+│   ├── main.py              # FastAPI app initialization, state wiring, root redirect
 │   ├── config.py            # pydantic-settings Settings class
 │   ├── database/
-│   │   └── storage.py       # Async JSON storage with asyncio.Lock
+│   │   └── storage.py       # Async JSON storage driver with asyncio.Lock
 │   ├── dependencies/
-│   │   └── __init__.py      # get_service() — reads ExpenseService from app.state
+│   │   └── __init__.py      # get_service() dependency injection helper
 │   ├── models/
-│   │   └── expense.py       # Pydantic schemas + Category enum
+│   │   └── expense.py       # Pydantic schemas & Category enum
 │   ├── routes/
 │   │   └── expenses.py      # APIRouter with all /expenses endpoints
 │   └── services/
-│       └── expense_service.py  # Business logic layer
+│       └── expense_service.py  # Business logic & calculation layer
 └── tests/
     ├── __init__.py
-    └── test_expenses.py     # Full test suite — isolated per test via tmp_path
+    └── test_expenses.py     # 25 automated tests with test isolation via tmp_path
 ```
