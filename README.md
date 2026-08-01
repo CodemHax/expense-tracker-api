@@ -10,6 +10,7 @@ A REST API to manage personal expenses, built with **Python**, **FastAPI**, and 
 - **Calculate** total expenses (overall and by category)
 - **Delete** an expense
 - **Category enum validation** — strictly enforced via Pydantic
+- **Global Exception Handling** — catches unhandled server errors gracefully, returning structured JSON 500 responses without leaking stack traces
 - **Interactive API docs** at `/docs` (Swagger UI with dropdown selection) and `/redoc` (ReDoc)
 - **Root redirect** (`GET /`) to Swagger documentation
 
@@ -181,7 +182,7 @@ DELETE /expenses/delete/{id}
 
 ---
 
-## Validation Rules
+## Validation & Error Handling
 
 | Field | Type | Validation Rule | Default |
 |-------|------|-----------------|---------|
@@ -190,7 +191,8 @@ DELETE /expenses/delete/{id}
 | `category` | string | Required, must be one of: `food`, `transport`, `utilities`, `entertainment`, `housing`, `other` | — |
 | `date` | string | Optional, ISO format `YYYY-MM-DD` | Today's date |
 
-Invalid requests receive a `422 Unprocessable Entity` error response.
+- **Validation Errors (`422 Unprocessable Entity`)**: Returned when request body parameters fail validation constraints.
+- **Unhandled Server Errors (`500 Internal Server Error`)**: Caught globally by FastAPI exception middleware, returning structured JSON (`{"detail": "An internal server error occurred. Please try again later."}`) without exposing internal stack traces.
 
 ## Project Structure
 
@@ -204,7 +206,7 @@ your-repo/
 ├── .gitignore               # Excludes pycache, env, test caches, local JSON
 ├── src/
 │   ├── __init__.py
-│   ├── main.py              # FastAPI app initialization, state wiring, root redirect
+│   ├── main.py              # FastAPI app init, state wiring, global 500 error handler, root redirect
 │   ├── config.py            # pydantic-settings Settings class
 │   ├── database/
 │   │   └── storage.py       # Async JSON storage driver with asyncio.Lock
@@ -218,5 +220,5 @@ your-repo/
 │       └── expense_service.py  # Business logic & calculation layer
 └── tests/
     ├── __init__.py
-    └── test_expenses.py     # 25 automated tests with test isolation via tmp_path
+    └── test_expenses.py     # 26 automated tests with test isolation via tmp_path
 ```

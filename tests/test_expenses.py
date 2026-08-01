@@ -20,7 +20,7 @@ def isolated_storage(tmp_path):
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, raise_server_exceptions=False)
 
 
 VALID_EXPENSE = {
@@ -224,3 +224,14 @@ class TestDeleteExpense:
         client.delete("/expenses/delete/1")
         response = client.delete("/expenses/delete/1")
         assert response.status_code == 404
+
+
+class TestGlobalExceptionHandler:
+    def test_unhandled_exception_returns_500_json(self, client, monkeypatch):
+        async def mock_failing_get(*args, **kwargs):
+            raise RuntimeError("Database crash simulation")
+
+        monkeypatch.setattr(ExpenseService, "get_all_expenses", mock_failing_get)
+        response = client.get("/expenses/view")
+        assert response.status_code == 500
+        assert response.json() == {"detail": "An internal server error occurred. Please try again later."}
